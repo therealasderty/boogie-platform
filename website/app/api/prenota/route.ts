@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
       'Stato':            richiedeConferma ? 'In attesa' : 'Confermata',
     }, `https://api.airtable.com/v0/${AIRTABLE_BASE_ID}/${encodeURIComponent(AIRTABLE_TABLE)}`, AIRTABLE_TOKEN)
     if ('errore' in esito) {
-      return NextResponse.json({ success: false, error: esito.errore }, { status: esito.errore === 'slot_pieno' ? 409 : 503 })
+      return NextResponse.json({ success: false, error: esito.errore }, { status: 409 })
     }
     recordId = esito.id
   } catch (err) {
