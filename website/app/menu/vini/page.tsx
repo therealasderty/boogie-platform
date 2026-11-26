@@ -5,6 +5,7 @@ import SezioneIntro from '@/components/SezioneIntro'
 export const revalidate = 86400
 import MenuLista from '@/components/MenuLista'
 import AltreSpecialita from '@/components/AltreSpecialita'
+import BannerBuonoRegalo from '@/components/BannerBuonoRegalo'
 import SezioneFAQ from '@/components/SezioneFAQ'
 import SezioneContatti from '@/components/SezioneContatti'
 import Footer from '@/components/Footer'
@@ -62,6 +63,7 @@ export default async function ViniPage() {
         testo="<p>La nostra passione per il vino si esprime in ogni calice. Al Boogie Bistrot di Colle Brianza, la <strong>carta dei vini</strong> è stata creata con la stessa cura e attenzione che dedichiamo a ogni piatto della nostra cucina. Abbiamo selezionato <strong>etichette che raccontano storie di territori e tradizioni</strong>, con particolare attenzione ai <strong>vini lombardi</strong> e alle eccellenze italiane che meglio si sposano con i sapori della nostra cucina brianzola.</p><br/><p>Dal momento dell'<strong>aperitivo</strong> fino al <strong>digestivo</strong>, ti accompagniamo in un percorso enologico che esalta ogni momento della tua esperienza gastronomica al Boogie Bistrot. Il nostro staff è pronto a consigliarti <strong>l'abbinamento perfetto</strong> per ogni piatto, dalle specialità della casa ai nostri primi piatti della tradizione brianzola rivisitata.</p><br/><p>Ogni bottiglia è stata scelta per raccontare una storia e creare un'emozione. Che tu sia un appassionato o un semplice curioso, la nostra selezione saprà stupirti con etichette che spaziano dalle <strong>bollicine di Franciacorta</strong> ai <strong>rossi strutturati</strong>, dai <strong>bianchi freschi e aromatici</strong> ai <strong>vini da meditazione</strong>.</p>"
         immagini={immagini.length > 1 ? immagini.slice(1) : immagini}
       />
+      <BannerBuonoRegalo />
       <MenuLista sezioni={sezioni} />
       <AltreSpecialita escludi="/menu/vini" />
       <SezioneFAQ />

@@ -122,6 +122,7 @@ export default function Navbar({ oggi, orariDisplay, eventi = [] }: { oggi: stri
   const isHome = pathname === '/'
   const isPrenotaPage = pathname === '/prenota'
   const isFidelityPage = pathname === '/fidelity'
+  const isBuonoRegaloPage = pathname === '/buono-regalo'
   const isEventoPage = /^\/eventi-speciali\/.+/.test(pathname)
   const isCityServicePage = /^\/vicino-a\/.+\/.+/.test(pathname)
   const prenotaHref = (isEventoPage || isCityServicePage) ? '#prenota' : '/prenota'
@@ -164,15 +165,23 @@ export default function Navbar({ oggi, orariDisplay, eventi = [] }: { oggi: stri
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname])
 
-  // Nascondi bottom bar quando la sezione #prenota è visibile
+  // Nascondi bottom bar quando #prenota o #acquista sono visibili
   useEffect(() => {
-    const el = document.getElementById('prenota')
-    if (!el) return
+    const visibili = new Set<string>()
     const obs = new IntersectionObserver(
-      ([entry]) => setPrenotaVisible(entry.isIntersecting),
+      (entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) visibili.add(entry.target.id)
+          else visibili.delete(entry.target.id)
+        })
+        setPrenotaVisible(visibili.size > 0)
+      },
       { threshold: 0.1 }
     )
-    obs.observe(el)
+    ;['prenota', 'acquista'].forEach(id => {
+      const el = document.getElementById(id)
+      if (el) obs.observe(el)
+    })
     return () => obs.disconnect()
   }, [pathname])
 
@@ -293,6 +302,7 @@ export default function Navbar({ oggi, orariDisplay, eventi = [] }: { oggi: stri
       {[
         { label: 'Gallery', href: '/galleria' },
         { label: 'Fidelity Card', href: '/fidelity' },
+        { label: 'Buono Regalo', href: '/buono-regalo' },
         { label: 'Contattaci', href: '/contattaci' },
         { label: 'FAQ', href: '/faq' },
       ].map((item) => (
@@ -425,6 +435,21 @@ export default function Navbar({ oggi, orariDisplay, eventi = [] }: { oggi: stri
           onScroll={(e) => setMenuScrolled((e.currentTarget as HTMLDivElement).scrollTop > 20)}
         >
 
+          {/* Banner buono regalo */}
+          <Link
+            href="/buono-regalo"
+            className="block mb-6 bg-brand rounded-card px-4 py-3.5"
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-xl flex-shrink-0" aria-hidden="true">🎁</span>
+              <div>
+                <p className="font-semibold text-black leading-snug" style={{ fontSize: 'var(--text-meta)' }}>Buoni regalo Boogie Bistrot</p>
+                <p className="text-black/50 font-light mt-0.5" style={{ fontSize: 'var(--text-label)' }}>25 € o 50 € — cena alla carta o serata pizza</p>
+              </div>
+              <span className="ml-auto text-black/40 flex-shrink-0">→</span>
+            </div>
+          </Link>
+
           {/* Voci principali */}
           <ul className="flex flex-col flex-1">
 
@@ -525,6 +550,7 @@ export default function Navbar({ oggi, orariDisplay, eventi = [] }: { oggi: stri
             {[
               { label: 'Gallery', href: '/galleria' },
               { label: 'Fidelity Card', href: '/fidelity' },
+              { label: 'Buono Regalo', href: '/buono-regalo' },
               { label: 'Contattaci', href: '/contattaci' },
               { label: 'FAQ', href: '/faq' },
             ].map((item) => (
@@ -575,6 +601,16 @@ export default function Navbar({ oggi, orariDisplay, eventi = [] }: { oggi: stri
               style={{ fontSize: 'var(--text-meta)' }}
             >
               Iscriviti alla Fidelity
+            </a>
+          </div>
+        ) : isBuonoRegaloPage ? (
+          <div className="flex items-stretch h-16">
+            <a
+              href="#acquista"
+              className="flex-1 flex items-center justify-center font-semibold text-black bg-brand hover:bg-brand-hover active:bg-brand-hover transition-colors"
+              style={{ fontSize: 'var(--text-meta)' }}
+            >
+              Come acquistarlo
             </a>
           </div>
         ) : (

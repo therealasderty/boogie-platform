@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import styles from './Sidebar.module.css'
 import {
   IconHome, IconCalendar, IconFidelity,
-  IconClienti, IconLogout, IconMenu, IconClose, IconAnalytics, IconAgenda, IconClock, IconForkKnife, IconImages, IconFaq, IconBlog, IconLocalSeo, IconStar, IconSocialStudio, IconDesign, IconExternalLink, IconMarketing, IconPanoramica,
+  IconClienti, IconLogout, IconMenu, IconClose, IconAnalytics, IconAgenda, IconClock, IconForkKnife, IconImages, IconFaq, IconBlog, IconLocalSeo, IconStar, IconSocialStudio, IconDesign, IconExternalLink, IconMarketing, IconPanoramica, IconGift,
 } from '../icons/index.jsx'
 
 const NAV_ITEMS = [
@@ -11,8 +11,9 @@ const NAV_ITEMS = [
   { id: 'calendario', Icon: IconCalendar,  label: 'Calendario Prenotazioni' },
   { id: 'gestisci-orari', Icon: IconClock, label: 'Gestisci Orari' },
   { id: 'separator2', section: 'Clienti' },
-  { id: 'fidelity',   Icon: IconFidelity,  label: 'Programma Fidelity' },
-  { id: 'clienti',    Icon: IconClienti,   label: 'Database Clienti' },
+  { id: 'fidelity',     Icon: IconFidelity,  label: 'Programma Fidelity' },
+  { id: 'clienti',      Icon: IconClienti,   label: 'Database Clienti' },
+  { id: 'buoni-regalo', Icon: IconGift,      label: 'Buoni Regalo' },
   { id: 'separator3', section: 'Gestione sito' },
   { id: 'panoramica', Icon: IconPanoramica, label: 'Panoramica Sito' },
   { id: 'menu',       Icon: IconForkKnife, label: 'Menu' },

@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 import Calendario from '@/components/Calendario'
 import SezioneIntro from '@/components/SezioneIntro'
 import SezioneMenu from '@/components/SezioneMenu'
+import BannerBuonoRegalo from '@/components/BannerBuonoRegalo'
 import SezioneFAQ from '@/components/SezioneFAQ'
 import SezioneBlog from '@/components/SezioneBlog'
 import SezioneContatti from '@/components/SezioneContatti'
@@ -163,6 +164,7 @@ export default async function Home() {
   return (
     <main>
       <Hero orariDisplay={orariDisplay} heroImages={heroImages} newsItems={heroNews.length > 0 ? heroNews : menuFallback} />
+      <BannerBuonoRegalo variant="dark" />
       <Calendario orari={orari} chiusure={chiusure} />
       <SezioneIntro
         fullWidth

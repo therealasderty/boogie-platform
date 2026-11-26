@@ -47,6 +47,7 @@ import {
   Slideshow,
   ArrowSquareOut,
   Globe,
+  Gift,
 } from '@phosphor-icons/react'
 import GoogleIcon from './GoogleIcon.jsx'
 import TripAdvisorIcon from './TripAdvisorIcon.jsx'
@@ -130,6 +131,9 @@ export const IconDesign = icon(Slideshow)
 
 // — Panoramica sito
 export const IconPanoramica   = icon(Globe)
+
+// — Buoni Regalo
+export const IconGift         = icon(Gift)
 
 // — Tools (link esterni)
 export const IconExternalLink = icon(ArrowSquareOut)

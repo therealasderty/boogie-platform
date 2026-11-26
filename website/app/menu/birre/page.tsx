@@ -5,6 +5,7 @@ import SezioneIntro from '@/components/SezioneIntro'
 export const revalidate = 86400
 import MenuLista from '@/components/MenuLista'
 import AltreSpecialita from '@/components/AltreSpecialita'
+import BannerBuonoRegalo from '@/components/BannerBuonoRegalo'
 import SezioneFAQ from '@/components/SezioneFAQ'
 import SezioneContatti from '@/components/SezioneContatti'
 import Footer from '@/components/Footer'
@@ -62,6 +63,7 @@ export default async function BirrePage() {
         testo="<p>La nostra passione per la <strong>birra artigianale</strong> si esprime in ogni sorso. Al Boogie Bistrot di Colle Brianza, la selezione di birre è stata curata con attenzione per offrire un'esperienza autentica agli amanti del luppolo e a chi desidera scoprire nuove proposte. Abbiamo scelto etichette che raccontano storie di territori, maestria e tradizione, privilegiando <strong>microbirrifici locali lombardi</strong> e specialità internazionali che meglio si sposano con i sapori della nostra cucina.</p><br/><p>Dalla <strong>bionda leggera e dissetante</strong> alla <strong>scura corposa e strutturata</strong>, ogni birra nella nostra carta è stata selezionata per la sua personalità unica e la capacità di creare abbinamenti memorabili con i nostri piatti. Le nostre <strong>pizze a lunga lievitazione cotte nel forno a legna</strong> trovano nelle birre artigianali il compagno ideale per un'esperienza gastronomica completa.</p><br/><p>Ogni bottiglia e spillatura è stata scelta per raccontare una storia e creare un'emozione. Che tu sia un appassionato o semplicemente curioso, la nostra selezione saprà stupirti con etichette che spaziano dalle <strong>birre chiare</strong> alle <strong>ambrate</strong>, dalle <strong>IPA aromatiche</strong> alle <strong>Stout dal carattere deciso</strong>.</p>"
         immagini={immagini.length > 1 ? immagini.slice(1) : immagini}
       />
+      <BannerBuonoRegalo />
       <MenuLista sezioni={sezioni} />
       <AltreSpecialita escludi="/menu/birre" />
       <SezioneFAQ />

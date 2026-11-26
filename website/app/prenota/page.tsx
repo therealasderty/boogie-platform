@@ -4,6 +4,7 @@ import SezioneContatti from '@/components/SezioneContatti'
 import Footer from '@/components/Footer'
 import FadeIn from '@/components/FadeIn'
 import FormPrenotazioneMultiStep from '@/components/FormPrenotazioneMultiStep'
+import BannerBuonoRegalo from '@/components/BannerBuonoRegalo'
 export const revalidate = 86400
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default async function PrenotaPage() {
         </div>
       </section>
 
+      <BannerBuonoRegalo />
       <SezioneContatti />
       <Footer />
     </main>

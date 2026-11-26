@@ -5,6 +5,7 @@ export const revalidate = 86400
 import SezioneIntro from '@/components/SezioneIntro'
 import MenuLista from '@/components/MenuLista'
 import AltreSpecialita from '@/components/AltreSpecialita'
+import BannerBuonoRegalo from '@/components/BannerBuonoRegalo'
 import SezioneFAQ from '@/components/SezioneFAQ'
 import SezioneContatti from '@/components/SezioneContatti'
 import Footer from '@/components/Footer'
@@ -62,6 +63,7 @@ export default async function PizzaPage() {
         testo="<p>Al Boogie Bistrot di Colle Brianza, il nostro <strong>maestro pizzaiolo con oltre 20 anni di esperienza</strong> lavora sapientemente l'impasto e lo cuoce alla perfezione nel nostro <strong>forno a legna tradizionale</strong>.</p><br/><p>Selezioniamo con cura <strong>ingredienti di prima qualità</strong>, privilegiando <strong>prodotti locali della Brianza</strong>. La nostra pizza ha conquistato i palati più esigenti grazie all'<strong>impasto croccante fuori e soffice dentro</strong>, che esalta i sapori dei condimenti freschi di stagione.</p><br/><p>Vieni a scoprire il gusto autentico della nostra <strong>pizza artigianale</strong> nella cornice naturale di Colle Brianza.</p><br/><div style='background:#ebebeb;border:1px solid #d8d8d8;border-radius:8px;padding:12px 16px;font-size:0.83em;color:#555;'>Le pizze sono disponibili da asporto — da portare via.</div>"
         immagini={immagini.length > 1 ? immagini.slice(1) : immagini}
       />
+      <BannerBuonoRegalo />
       <MenuLista sezioni={sezioni} />
       <AltreSpecialita escludi="/menu/pizza" />
       <SezioneFAQ />

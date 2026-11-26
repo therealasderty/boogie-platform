@@ -90,6 +90,7 @@ const navColumns = [
     title: 'Vieni da noi',
     links: [
       { label: 'Prenota un tavolo', href: '/prenota' },
+      { label: 'Buono Regalo', href: '/buono-regalo' },
       { label: 'Appuntamenti', href: '/eventi-speciali' },
       { label: 'Fidelity Card', href: '/fidelity' },
       { label: 'Contattaci', href: '/contattaci' },

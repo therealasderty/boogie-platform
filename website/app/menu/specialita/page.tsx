@@ -5,6 +5,7 @@ export const revalidate = 86400
 import SezioneIntro from '@/components/SezioneIntro'
 import MenuCarta from '@/components/MenuCarta'
 import AltreSpecialita from '@/components/AltreSpecialita'
+import BannerBuonoRegalo from '@/components/BannerBuonoRegalo'
 import SezioneFAQ from '@/components/SezioneFAQ'
 import SezioneContatti from '@/components/SezioneContatti'
 import Footer from '@/components/Footer'
@@ -85,6 +86,8 @@ export default async function SpecialitaAllaCartaPage() {
         testo={testo}
         immagini={immaginiCarta.length > 1 ? immaginiCarta.slice(1) : immaginiCarta}
       />
+
+      <BannerBuonoRegalo />
 
       <MenuCarta sezioni={sezioni} />
 

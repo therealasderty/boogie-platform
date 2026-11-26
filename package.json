@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@netlify/blobs": "^11.1.6",
+    "jspdf": "^4.2.1"
+  }
+}

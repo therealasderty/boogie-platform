@@ -21,6 +21,7 @@ import SocialStudioPanel from './components/panels/SocialStudioPanel'
 import DesignPanel from './components/panels/DesignPanel'
 import EmailMarketingPanel from './components/panels/EmailMarketingPanel'
 import PanoramicaSitoPanel from './components/panels/PanoramicaSitoPanel'
+import BuoniRegaloPanel from './components/panels/BuoniRegaloPanel'
 import FloatingButton from './components/FloatingButton'
 import ModalPrenotazione from './components/ModalPrenotazione'
 import styles from './App.module.css'
@@ -61,6 +62,7 @@ export default function App() {
       case 'gestisci-orari': return <GestisciOrariPanel />
       case 'fidelity':   return <FidelityPanel />
       case 'clienti':    return <ClientiPanel />
+      case 'buoni-regalo': return <BuoniRegaloPanel />
       case 'analytics':  return <AnalyticsPanel />
       case 'agenda':     return <AgendaPanel />
       case 'panoramica': return <PanoramicaSitoPanel />
