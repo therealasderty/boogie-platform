@@ -444,7 +444,7 @@ export default function Navbar({ oggi, orariDisplay, eventi = [] }: { oggi: stri
               <span className="text-xl flex-shrink-0" aria-hidden="true">🎁</span>
               <div>
                 <p className="font-semibold text-black leading-snug" style={{ fontSize: 'var(--text-meta)' }}>Buoni regalo Boogie Bistrot</p>
-                <p className="text-black/50 font-light mt-0.5" style={{ fontSize: 'var(--text-label)' }}>25 € o 50 € — cena alla carta o serata pizza</p>
+                <p className="text-black/50 font-light mt-0.5" style={{ fontSize: 'var(--text-label)' }}>Scegli tra i nostri buoni o crea il tuo personalizzato</p>
               </div>
               <span className="ml-auto text-black/40 flex-shrink-0">→</span>
             </div>
