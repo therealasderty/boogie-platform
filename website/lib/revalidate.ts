@@ -10,8 +10,8 @@ export const REVALIDATE_3_GIORNI_S = 3 * SECONDI_GIORNO
 
 export const REVALIDATE_BLOG_S = REVALIDATE_3_GIORNI_S
 
-/** Menu, orari — aggiornati raramente */
-export const REVALIDATE_AGENDA_S = SECONDI_GIORNO
+/** Agenda — aggiornata frequentemente (menù stagionali, modifiche last-minute) */
+export const REVALIDATE_AGENDA_S = 300
 
 /**
  * Eventi in navbar/hero. Deve restare basso: un fetch Airtable vuoto o fallito
