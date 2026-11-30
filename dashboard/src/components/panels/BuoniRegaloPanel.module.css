@@ -242,6 +242,99 @@
   text-align: center;
 }
 
+/* ── Tipo emissione ── */
+.emissioneRow {
+  display: flex;
+  gap: 8px;
+}
+
+.registroToggleActive {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── Registro ── */
+.registroSection {
+  margin-bottom: 28px;
+  padding: 16px 20px;
+  background: var(--bg2);
+  border: var(--border-style);
+  border-radius: var(--radius);
+}
+
+.registroEmpty {
+  font-size: 0.85rem;
+  color: var(--text3);
+  padding: 8px 0;
+}
+
+.registroTableWrap {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.registroTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.registroTable th {
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+  padding: 6px 10px 8px;
+  border-bottom: var(--border-style);
+  white-space: nowrap;
+}
+
+.registroTable td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border2);
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.registroTable tr:last-child td {
+  border-bottom: none;
+}
+
+.rowUsato td {
+  opacity: 0.5;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.badgeElettronico {
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+}
+
+.badgeCartaceo {
+  background: rgba(184, 130, 10, 0.12);
+  color: var(--accent);
+}
+
+.badgeEmesso {
+  background: rgba(37, 99, 235, 0.08);
+  color: #2563eb;
+}
+
+.badgeUsato {
+  background: rgba(46, 125, 50, 0.1);
+  color: var(--success);
+}
+
 /* ── Responsive ── */
 @media (max-width: 1100px) {
   .layout {

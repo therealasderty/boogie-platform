@@ -18,7 +18,7 @@ function titoloPerTipo(tipo) {
   return map[tipo] || tipo
 }
 
-function buildEmailHtml({ importo, tipo, incluso, nomeDestinatario, nota }) {
+function buildEmailHtml({ tipo, incluso, nomeDestinatario, nota, codice }) {
   const titolo = titoloPerTipo(tipo)
   const nomeDisplay = escHtml(nomeDestinatario || '')
   const inclusoDi = incluso ? escHtml(incluso) : null
@@ -35,29 +35,23 @@ function buildEmailHtml({ importo, tipo, incluso, nomeDestinatario, nota }) {
       <!-- Gold top border -->
       <tr><td style="height:4px;background:#B8820A;padding:0;font-size:0;line-height:0;">&nbsp;</td></tr>
       <!-- Main content -->
-      <tr><td style="padding:30px 36px 20px;">
-        <table width="100%" cellpadding="0" cellspacing="0">
+      <tr><td style="padding:28px 36px 20px;">
+        <!-- Header: label + codice -->
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:18px;">
           <tr>
-            <!-- Amount column -->
-            <td width="130" valign="middle" style="border-right:1px solid rgba(184,130,10,0.25);padding-right:24px;padding-bottom:8px;">
-              <div style="font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:#B8820A;margin-bottom:10px;font-family:Arial;">BUONO REGALO</div>
-              <div style="font-size:46px;font-weight:700;color:#B8820A;line-height:1;font-family:Arial;">${escHtml(String(importo))}&nbsp;€</div>
-              <div style="font-size:9px;color:rgba(255,255,255,0.35);margin-top:8px;font-family:Arial;">a persona</div>
-            </td>
-            <!-- Info column -->
-            <td valign="top" style="padding-left:24px;padding-bottom:8px;">
-              <div style="font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-bottom:5px;font-family:Arial;">Boogie Bistrot</div>
-              <div style="font-size:17px;font-weight:600;color:#ffffff;margin-bottom:10px;line-height:1.25;font-family:Arial;">${escHtml(titolo)}</div>
-              ${inclusoDi ? `<div style="font-size:12px;color:rgba(255,255,255,0.6);line-height:1.65;font-family:Arial;">${inclusoDi}</div>` : ''}
-              ${nomeDisplay ? `
-              <div style="margin-top:16px;">
-                <div style="font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-bottom:3px;font-family:Arial;">Per</div>
-                <div style="font-size:14px;color:#fff;font-weight:500;font-family:Arial;">${nomeDisplay}</div>
-              </div>` : ''}
-              ${nota ? `<div style="font-size:11px;color:rgba(255,255,255,0.45);font-style:italic;margin-top:10px;font-family:Arial;">"${escHtml(nota)}"</div>` : ''}
-            </td>
+            <td style="font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:#B8820A;font-family:Arial;">BOOGIE BISTROT · BUONO REGALO</td>
+            ${codice ? `<td align="right" style="font-size:9px;color:rgba(255,255,255,0.28);letter-spacing:0.08em;font-family:Arial;">${escHtml(codice)}</td>` : ''}
           </tr>
         </table>
+        <!-- Info -->
+        <div style="font-size:20px;font-weight:600;color:#ffffff;margin-bottom:10px;line-height:1.25;font-family:Arial;">${escHtml(titolo)}</div>
+        ${inclusoDi ? `<div style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.65;font-family:Arial;margin-bottom:8px;">${inclusoDi}</div>` : ''}
+        ${nomeDisplay ? `
+        <div style="margin-top:16px;">
+          <div style="font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-bottom:3px;font-family:Arial;">Per</div>
+          <div style="font-size:14px;color:#fff;font-weight:500;font-family:Arial;">${nomeDisplay}</div>
+        </div>` : ''}
+        ${nota ? `<div style="font-size:11px;color:rgba(255,255,255,0.45);font-style:italic;margin-top:10px;font-family:Arial;">"${escHtml(nota)}"</div>` : ''}
       </td></tr>
       <!-- Bottom bar -->
       <tr><td style="border-top:1px solid rgba(184,130,10,0.18);padding:9px 36px;background:rgba(0,0,0,0.25);">
@@ -119,14 +113,14 @@ exports.handler = async (event) => {
     return { statusCode: 400, headers, body: 'Invalid JSON' }
   }
 
-  const { emailDestinatario, nomeDestinatario, importo, tipo, incluso, nota } = data
+  const { emailDestinatario, nomeDestinatario, importo, tipo, incluso, nota, codice } = data
 
-  if (!emailDestinatario || !importo) {
-    return { statusCode: 400, headers, body: 'Email e importo obbligatori' }
+  if (!emailDestinatario) {
+    return { statusCode: 400, headers, body: 'Email destinatario obbligatoria' }
   }
 
   const titolo = titoloPerTipo(tipo)
-  const html = buildEmailHtml({ importo, tipo, incluso, nomeDestinatario, nota })
+  const html = buildEmailHtml({ tipo, incluso, nomeDestinatario, nota, codice })
 
   try {
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -139,7 +133,7 @@ exports.handler = async (event) => {
       body: JSON.stringify({
         sender: { name: 'Boogie Bistrot', email: EMAIL_FROM },
         to: [{ email: emailDestinatario, name: nomeDestinatario || emailDestinatario }],
-        subject: `Il tuo buono regalo Boogie Bistrot — ${titolo} · ${importo} €`,
+        subject: `Il tuo buono regalo Boogie Bistrot — ${titolo}`,
         htmlContent: html,
       }),
     })

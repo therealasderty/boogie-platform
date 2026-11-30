@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { toPng } from 'html-to-image'
 import { jsPDF } from 'jspdf'
 import { authFetch } from '../../lib/authFetch.js'
@@ -42,10 +42,34 @@ export default function BuoniRegaloPanel() {
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [dedica, setDedica] = useState('')
+  const [tipoEmissione, setTipoEmissione] = useState('Elettronico')
+  const [codice, setCodice] = useState('')
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
 
+  // Registro
+  const [registro, setRegistro] = useState([])
+  const [loadingRegistro, setLoadingRegistro] = useState(false)
+  const [showRegistro, setShowRegistro] = useState(false)
+
   const a4Ref = useRef(null)
+
+  useEffect(() => { loadRegistro() }, [])
+
+  async function loadRegistro() {
+    setLoadingRegistro(true)
+    try {
+      const res = await authFetch(`${API_BASE}/gestisci-buoni-regalo`)
+      if (res.ok) {
+        const data = await res.json()
+        setRegistro(data)
+      }
+    } catch (e) {
+      console.error('Registro:', e)
+    } finally {
+      setLoadingRegistro(false)
+    }
+  }
 
   function handleSetTipo(id) {
     const t = TEMPLATES.find(x => x.id === id)
@@ -65,29 +89,45 @@ export default function BuoniRegaloPanel() {
   const titolo = titoloCustom
   const incluso = inclusoCustom
 
+  async function saveBuono() {
+    const res = await authFetch(`${API_BASE}/gestisci-buoni-regalo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tipoEmissione,
+        tipoContenuto: titolo,
+        incluso: incluso || null,
+        importo: importo || null,
+        nomeDestinatario: nome || null,
+        emailDestinatario: email || null,
+      }),
+    })
+    if (!res.ok) throw new Error('Errore salvataggio buono')
+    const data = await res.json()
+    return data.codice
+  }
+
   async function handleDownload() {
-    if (!importo) return setMsg({ type: 'err', text: 'Inserisci un importo prima di scaricare.' })
+    if (tipo === 'personalizzato' && !importoCustom) {
+      return setMsg({ type: 'err', text: 'Inserisci un importo prima di scaricare.' })
+    }
     setLoading(true)
     setMsg(null)
     try {
+      const nuovoCodice = await saveBuono()
+      setCodice(nuovoCodice)
+      // Aspetta che React aggiorni il DOM
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       await document.fonts.ready
       const png = await toPng(a4Ref.current, { pixelRatio: 2 })
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
       pdf.addImage(png, 'PNG', 0, 0, 210, 297)
-
-      // Link cliccabili sopra l'immagine
-      const contentH = 551
-      const topPx = (1123 - contentH) / 2
-      const s = 297 / 1123
-      const phoneY = (topPx + 75 + 36 + 344 + 32 + 18 + 8) * s
-      const webY = phoneY + 23 * s
-      pdf.link(55, phoneY - 1, 48, 7, { url: 'tel:+390399260568' })
-      pdf.link(108, phoneY - 1, 48, 7, { url: 'tel:+393465813309' })
-      pdf.link(70, webY - 1, 70, 7, { url: 'https://boogiebistrot.com' })
       const filename = nome
         ? `buono-regalo-${nome.toLowerCase().replace(/\s+/g, '-')}.pdf`
         : 'buono-regalo-boogie.pdf'
       pdf.save(filename)
+      setMsg({ type: 'ok', text: `Buono ${nuovoCodice} scaricato ✓` })
+      loadRegistro()
     } catch (err) {
       console.error(err)
       setMsg({ type: 'err', text: 'Errore nella generazione del PDF.' })
@@ -98,10 +138,14 @@ export default function BuoniRegaloPanel() {
 
   async function handleInvia() {
     if (!email) return setMsg({ type: 'err', text: "Inserisci l'indirizzo email del destinatario." })
-    if (!importo) return setMsg({ type: 'err', text: "Inserisci l'importo del buono." })
+    if (tipo === 'personalizzato' && !importoCustom) {
+      return setMsg({ type: 'err', text: "Inserisci l'importo del buono." })
+    }
     setLoading(true)
     setMsg(null)
     try {
+      const nuovoCodice = await saveBuono()
+      setCodice(nuovoCodice)
       const res = await authFetch(`${API_BASE}/invia-buono-regalo`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -112,14 +156,29 @@ export default function BuoniRegaloPanel() {
           tipo,
           incluso: incluso || null,
           nota: dedica || null,
+          codice: nuovoCodice,
         }),
       })
       if (!res.ok) throw new Error()
-      setMsg({ type: 'ok', text: `Buono inviato a ${email} ✓` })
+      setMsg({ type: 'ok', text: `Buono ${nuovoCodice} inviato a ${email} ✓` })
+      loadRegistro()
     } catch {
       setMsg({ type: 'err', text: "Errore nell'invio. Riprova." })
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleSegnaComeUsato(id, cod) {
+    try {
+      await authFetch(`${API_BASE}/gestisci-buoni-regalo`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, stato: 'Utilizzato' }),
+      })
+      loadRegistro()
+    } catch (e) {
+      console.error(e)
     }
   }
 
@@ -130,7 +189,77 @@ export default function BuoniRegaloPanel() {
           <IconGift />
           Buoni Regalo
         </div>
+        <button
+          className={`btn-secondary btn-sm ${showRegistro ? styles.registroToggleActive : ''}`}
+          onClick={() => setShowRegistro(v => !v)}
+        >
+          {showRegistro ? 'Nascondi registro' : `Registro emessi${registro.length ? ` (${registro.length})` : ''}`}
+        </button>
       </div>
+
+      {/* ── Registro ── */}
+      {showRegistro && (
+        <div className={styles.registroSection}>
+          <div className={styles.sectionLabel}>Buoni emessi</div>
+          {loadingRegistro ? (
+            <div className={styles.registroEmpty}>Caricamento…</div>
+          ) : registro.length === 0 ? (
+            <div className={styles.registroEmpty}>Nessun buono emesso ancora.</div>
+          ) : (
+            <div className={styles.registroTableWrap}>
+              <table className={styles.registroTable}>
+                <thead>
+                  <tr>
+                    <th>Codice</th>
+                    <th>Tipo</th>
+                    <th>Contenuto</th>
+                    <th>Destinatario</th>
+                    <th>Emissione</th>
+                    <th>Scadenza</th>
+                    <th>Stato</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {registro.map(r => {
+                    const f = r.fields
+                    const isUsato = f.Stato === 'Utilizzato'
+                    return (
+                      <tr key={r.id} className={isUsato ? styles.rowUsato : ''}>
+                        <td><strong>{f.Codice || '—'}</strong></td>
+                        <td>
+                          <span className={`${styles.badge} ${f.TipoEmissione === 'Cartaceo' ? styles.badgeCartaceo : styles.badgeElettronico}`}>
+                            {f.TipoEmissione || '—'}
+                          </span>
+                        </td>
+                        <td>{f.TipoContenuto || '—'}</td>
+                        <td>{f.NomeDestinatario || f.EmailDestinatario || '—'}</td>
+                        <td>{f.DataEmissione ? new Date(f.DataEmissione).toLocaleDateString('it-IT') : '—'}</td>
+                        <td>{f.DataScadenza || '—'}</td>
+                        <td>
+                          <span className={`${styles.badge} ${isUsato ? styles.badgeUsato : styles.badgeEmesso}`}>
+                            {f.Stato || 'Emesso'}
+                          </span>
+                        </td>
+                        <td>
+                          {!isUsato && (
+                            <button
+                              className="btn-secondary btn-sm"
+                              onClick={() => handleSegnaComeUsato(r.id, f.Codice)}
+                            >
+                              Segna usato
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className={styles.layout}>
         {/* ── Form ── */}
@@ -151,7 +280,7 @@ export default function BuoniRegaloPanel() {
 
           {tipo === 'personalizzato' && (
             <div className={styles.field}>
-              <label>Importo (€)</label>
+              <label>Importo (€) <span className={styles.optional}>— uso interno, non visibile sul buono</span></label>
               <input
                 type="number"
                 min="1"
@@ -193,7 +322,7 @@ export default function BuoniRegaloPanel() {
               />
             </div>
             <div className={styles.field}>
-              <label>Email destinatario</label>
+              <label>Email destinatario <span className={styles.optional}>(per invio)</span></label>
               <input
                 type="email"
                 placeholder="mario@esempio.it"
@@ -213,6 +342,22 @@ export default function BuoniRegaloPanel() {
             />
           </div>
 
+          {/* Tipo emissione */}
+          <div className={styles.field}>
+            <label>Modalità emissione</label>
+            <div className={styles.emissioneRow}>
+              {['Elettronico', 'Cartaceo'].map(t => (
+                <button
+                  key={t}
+                  className={`btn-toggle btn-sm ${tipoEmissione === t ? 'active' : ''}`}
+                  onClick={() => setTipoEmissione(t)}
+                >
+                  {t === 'Elettronico' ? '✉ Elettronico' : '🖨 Cartaceo'}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {msg && (
             <div className={`${styles.msg} ${msg.type === 'ok' ? styles.ok : styles.err}`}>
               {msg.text}
@@ -221,9 +366,9 @@ export default function BuoniRegaloPanel() {
 
           <div className={styles.actions}>
             <button className="btn-secondary btn-sm" onClick={handleDownload} disabled={loading}>
-              Scarica PDF
+              {loading ? 'Generazione…' : 'Scarica PDF'}
             </button>
-            <button className="btn-accent btn-sm" onClick={handleInvia} disabled={loading}>
+            <button className="btn-accent btn-sm" onClick={handleInvia} disabled={loading || !email}>
               {loading ? 'Invio…' : 'Invia per email →'}
             </button>
           </div>
@@ -255,7 +400,7 @@ export default function BuoniRegaloPanel() {
                   Un regalo per te
                 </div>
 
-                {/* Card 642×344 */}
+                {/* Card 642×344 — senza importo, layout full-width */}
                 <div style={{
                   position: 'relative',
                   width: 642,
@@ -282,49 +427,53 @@ export default function BuoniRegaloPanel() {
                   {/* Top bar */}
                   <div style={{ height: 5, background: '#B8820A', flexShrink: 0, position: 'relative', zIndex: 1 }} />
 
-                  {/* Contenuto */}
-                  <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', padding: '32px 42px', gap: 32, overflow: 'hidden' }}>
-                    {/* Colonna valore */}
-                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderRight: '1px solid rgba(184,130,10,0.25)', paddingRight: 32, minWidth: 154, flexShrink: 0 }}>
-                      <img src="/Logo-Gold.svg" style={{ height: 46, display: 'block' }} alt="Boogie Bistrot" />
-                      <div>
-                        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', lineHeight: 1.5, marginBottom: 7 }}>
-                          Questa gift card<br />ha un valore di
+                  {/* Contenuto full-width */}
+                  <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '28px 42px' }}>
+                    {/* Header: logo + codice */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <img src="/Logo-Gold.svg" style={{ height: 38, display: 'block' }} alt="Boogie Bistrot" />
+                      {codice && (
+                        <div style={{ fontSize: 10, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.28)', fontFamily: "'Raleway', sans-serif" }}>
+                          {codice}
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-                          <span style={{ fontSize: 55, fontWeight: 700, color: '#B8820A', lineHeight: 1 }}>{importo || '—'}</span>
-                          {importo && <span style={{ fontSize: 25, fontWeight: 600, color: '#B8820A', lineHeight: 1 }}>€</span>}
-                        </div>
-                      </div>
+                      )}
                     </div>
 
-                    {/* Colonna info */}
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflow: 'hidden' }}>
-                      <div>
-                        <div style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.32)', marginBottom: 9 }}>Cosa comprende</div>
-                        <div style={{ fontSize: 25, fontWeight: 600, color: '#fff', marginBottom: 8, lineHeight: 1.2 }}>{titolo}</div>
-                        {incluso && <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 1.65 }}>{incluso}</div>}
-                        {(nome || dedica) && (
-                          <div style={{ marginTop: 10 }}>
-                            {nome && (
-                              <div>
-                                <div style={{ fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.32)', marginBottom: 3 }}>Per</div>
-                                <div style={{ fontSize: 15, color: '#fff', fontWeight: 500 }}>{nome}</div>
-                              </div>
-                            )}
-                            {dedica && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', fontStyle: 'italic', marginTop: nome ? 4 : 0 }}>"{dedica}"</div>}
-                          </div>
-                        )}
-                      </div>
-                      <div style={{ paddingTop: 9, borderTop: '1px solid rgba(184,130,10,0.28)' }}>
-                        <span style={{ fontSize: 12, color: '#C8980A', fontWeight: 600 }}>Valido fino al {scadenza}</span>
-                      </div>
+                    {/* Titolo + incluso + nome + dedica */}
+                    <div>
+                      <div style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.32)', marginBottom: 9 }}>Cosa comprende</div>
+                      <div style={{ fontSize: 25, fontWeight: 600, color: '#fff', marginBottom: incluso ? 8 : 0, lineHeight: 1.2 }}>{titolo}</div>
+                      {incluso && <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 1.65 }}>{incluso}</div>}
+                      {(nome || dedica) && (
+                        <div style={{ marginTop: 10 }}>
+                          {nome && (
+                            <div>
+                              <div style={{ fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.32)', marginBottom: 3 }}>Per</div>
+                              <div style={{ fontSize: 15, color: '#fff', fontWeight: 500 }}>{nome}</div>
+                            </div>
+                          )}
+                          {dedica && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', fontStyle: 'italic', marginTop: nome ? 4 : 0 }}>"{dedica}"</div>}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Footer: scadenza */}
+                    <div style={{ paddingTop: 9, borderTop: '1px solid rgba(184,130,10,0.28)' }}>
+                      <span style={{ fontSize: 12, color: '#C8980A', fontWeight: 600 }}>Valido fino al {scadenza}</span>
                     </div>
                   </div>
                 </div>
 
+                {/* Spazio note (per compilazioni manuali) */}
+                <div style={{ marginTop: 24, width: 642, padding: '14px 20px', border: '1px dashed rgba(26,18,8,0.2)', borderRadius: 6 }}>
+                  <div style={{ fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#8B6F47', marginBottom: 12 }}>Note</div>
+                  <div style={{ height: 1, background: 'rgba(26,18,8,0.12)', marginBottom: 16 }} />
+                  <div style={{ height: 1, background: 'rgba(26,18,8,0.12)', marginBottom: 16 }} />
+                  <div style={{ height: 1, background: 'rgba(26,18,8,0.12)' }} />
+                </div>
+
                 {/* Info sotto card */}
-                <div style={{ marginTop: 32, textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ marginTop: 28, textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ fontSize: 13, color: '#4A4030' }}>Mostra questo voucher in cassa al momento del conto.</div>
                   <div style={{ fontSize: 11, color: '#8B6F47' }}>Per prenotare il tuo tavolo: 039 9260568 · 346 5813309</div>
                   <div style={{ fontSize: 11, color: '#B8820A' }}>boogiebistrot.com</div>
