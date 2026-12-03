@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { flushSync } from 'react-dom'
 import { toPng } from 'html-to-image'
 import { jsPDF } from 'jspdf'
 import { authFetch } from '../../lib/authFetch.js'
@@ -107,6 +108,25 @@ export default function BuoniRegaloPanel() {
     return data.codice
   }
 
+  function pdfFilename() {
+    const slug = nome
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+    return slug ? `buono-regalo-${slug}.pdf` : 'buono-regalo-boogie.pdf'
+  }
+
+  async function buildPdf(codiceBuono) {
+    flushSync(() => setCodice(codiceBuono))
+    await document.fonts.ready
+    const png = await toPng(a4Ref.current, { pixelRatio: 2 })
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
+    pdf.addImage(png, 'PNG', 0, 0, 210, 297)
+    return pdf
+  }
+
   async function handleDownload() {
     if (tipo === 'personalizzato' && !importoCustom) {
       return setMsg({ type: 'err', text: 'Inserisci un importo prima di scaricare.' })
@@ -115,17 +135,8 @@ export default function BuoniRegaloPanel() {
     setMsg(null)
     try {
       const nuovoCodice = await saveBuono()
-      setCodice(nuovoCodice)
-      // Aspetta che React aggiorni il DOM
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      await document.fonts.ready
-      const png = await toPng(a4Ref.current, { pixelRatio: 2 })
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
-      pdf.addImage(png, 'PNG', 0, 0, 210, 297)
-      const filename = nome
-        ? `buono-regalo-${nome.toLowerCase().replace(/\s+/g, '-')}.pdf`
-        : 'buono-regalo-boogie.pdf'
-      pdf.save(filename)
+      const pdf = await buildPdf(nuovoCodice)
+      pdf.save(pdfFilename())
       setMsg({ type: 'ok', text: `Buono ${nuovoCodice} scaricato ✓` })
       loadRegistro()
     } catch (err) {
@@ -145,7 +156,9 @@ export default function BuoniRegaloPanel() {
     setMsg(null)
     try {
       const nuovoCodice = await saveBuono()
-      setCodice(nuovoCodice)
+      const pdf = await buildPdf(nuovoCodice)
+      const dataUri = pdf.output('datauristring')
+      const pdfBase64 = dataUri.slice(dataUri.indexOf(',') + 1)
       const res = await authFetch(`${API_BASE}/invia-buono-regalo`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -154,13 +167,16 @@ export default function BuoniRegaloPanel() {
           nomeDestinatario: nome || null,
           importo,
           tipo,
+          titolo,
           incluso: incluso || null,
           nota: dedica || null,
           codice: nuovoCodice,
+          filename: pdfFilename(),
+          pdfBase64,
         }),
       })
       if (!res.ok) throw new Error()
-      setMsg({ type: 'ok', text: `Buono ${nuovoCodice} inviato a ${email} ✓` })
+      setMsg({ type: 'ok', text: `Buono ${nuovoCodice} inviato a ${email} con PDF allegato ✓` })
       loadRegistro()
     } catch {
       setMsg({ type: 'err', text: "Errore nell'invio. Riprova." })
@@ -432,11 +448,10 @@ export default function BuoniRegaloPanel() {
                     {/* Header: logo + codice */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <img src="/Logo-Gold.svg" style={{ height: 38, display: 'block' }} alt="Boogie Bistrot" />
-                      {codice && (
-                        <div style={{ fontSize: 10, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.28)', fontFamily: "'Raleway', sans-serif" }}>
-                          {codice}
-                        </div>
-                      )}
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontSize: 10, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#C8980A', marginBottom: 3 }}>Codice</div>
+                        <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '0.12em', color: '#fff', fontFamily: "'Raleway', sans-serif" }}>{codice || '—'}</div>
+                      </div>
                     </div>
 
                     {/* Titolo + incluso + nome + dedica */}
@@ -464,6 +479,12 @@ export default function BuoniRegaloPanel() {
                   </div>
                 </div>
 
+                <div style={{ marginTop: 22, width: 642, textAlign: 'center' }}>
+                  <div style={{ fontSize: 12, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#8B6F47' }}>Codice buono</div>
+                  <div style={{ fontSize: 42, fontWeight: 700, letterSpacing: '0.16em', color: '#1A1208', marginTop: 4, fontFamily: "'Raleway', sans-serif" }}>{codice || '—'}</div>
+                  <div style={{ fontSize: 13, color: '#4A4030', marginTop: 6 }}>Da comunicare in cassa.</div>
+                </div>
+
                 {/* Spazio note (per compilazioni manuali) */}
                 <div style={{ marginTop: 24, width: 642, padding: '14px 20px', border: '1px dashed rgba(26,18,8,0.2)', borderRadius: 6 }}>
                   <div style={{ fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#8B6F47', marginBottom: 12 }}>Note</div>
@@ -474,7 +495,7 @@ export default function BuoniRegaloPanel() {
 
                 {/* Info sotto card */}
                 <div style={{ marginTop: 28, textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 13, color: '#4A4030' }}>Mostra questo voucher in cassa al momento del conto.</div>
+                  <div style={{ fontSize: 13, color: '#4A4030' }}>Mostra questo voucher in cassa e comunica il codice.</div>
                   <div style={{ fontSize: 11, color: '#8B6F47' }}>Per prenotare il tuo tavolo: 039 9260568 · 346 5813309</div>
                   <div style={{ fontSize: 11, color: '#B8820A' }}>boogiebistrot.com</div>
                 </div>

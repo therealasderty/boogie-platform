@@ -13,15 +13,11 @@ function escHtml(str) {
     .replace(/'/g, '&#x27;')
 }
 
-function titoloPerTipo(tipo) {
-  const map = { cena: 'Cena alla carta', pizza: 'Serata pizza', personalizzato: 'Formula personalizzata' }
-  return map[tipo] || tipo
-}
-
-function buildEmailHtml({ tipo, incluso, nomeDestinatario, nota, codice }) {
-  const titolo = titoloPerTipo(tipo)
+function buildEmailHtml({ nomeDestinatario, conAllegato }) {
   const nomeDisplay = escHtml(nomeDestinatario || '')
-  const inclusoDi = incluso ? escHtml(incluso) : null
+  const allegato = conAllegato
+    ? 'Il buono è in allegato, in PDF. Puoi stamparlo oppure mostrarlo in cassa dal telefono.'
+    : 'Presentalo in cassa la sera che vieni a cena.'
 
   return `<!DOCTYPE html>
 <html lang="it">
@@ -29,63 +25,29 @@ function buildEmailHtml({ tipo, incluso, nomeDestinatario, nota, codice }) {
 <body style="margin:0;padding:0;background:#F5F0E8;font-family:Arial,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:40px 16px;">
   <tr><td align="center">
-
-    <!-- Voucher card -->
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#1A1208;border-radius:10px;overflow:hidden;margin-bottom:0;">
-      <!-- Gold top border -->
-      <tr><td style="height:4px;background:#B8820A;padding:0;font-size:0;line-height:0;">&nbsp;</td></tr>
-      <!-- Main content -->
-      <tr><td style="padding:28px 36px 20px;">
-        <!-- Header: label + codice -->
-        <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:18px;">
-          <tr>
-            <td style="font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:#B8820A;font-family:Arial;">BOOGIE BISTROT · BUONO REGALO</td>
-            ${codice ? `<td align="right" style="font-size:9px;color:rgba(255,255,255,0.28);letter-spacing:0.08em;font-family:Arial;">${escHtml(codice)}</td>` : ''}
-          </tr>
-        </table>
-        <!-- Info -->
-        <div style="font-size:20px;font-weight:600;color:#ffffff;margin-bottom:10px;line-height:1.25;font-family:Arial;">${escHtml(titolo)}</div>
-        ${inclusoDi ? `<div style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.65;font-family:Arial;margin-bottom:8px;">${inclusoDi}</div>` : ''}
-        ${nomeDisplay ? `
-        <div style="margin-top:16px;">
-          <div style="font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-bottom:3px;font-family:Arial;">Per</div>
-          <div style="font-size:14px;color:#fff;font-weight:500;font-family:Arial;">${nomeDisplay}</div>
-        </div>` : ''}
-        ${nota ? `<div style="font-size:11px;color:rgba(255,255,255,0.45);font-style:italic;margin-top:10px;font-family:Arial;">"${escHtml(nota)}"</div>` : ''}
-      </td></tr>
-      <!-- Bottom bar -->
-      <tr><td style="border-top:1px solid rgba(184,130,10,0.18);padding:9px 36px;background:rgba(0,0,0,0.25);">
-        <table width="100%" cellpadding="0" cellspacing="0">
-          <tr>
-            <td style="font-size:9px;color:rgba(255,255,255,0.28);letter-spacing:0.08em;font-family:Arial;">BOOGIE BISTROT · Via Europa 2, Colle Brianza (LC)</td>
-            <td align="right" style="font-size:9px;color:#B8820A;letter-spacing:0.07em;font-family:Arial;">Valido 12 mesi dall'acquisto</td>
-          </tr>
-        </table>
-      </td></tr>
-    </table>
-
-    <!-- Message card -->
-    <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-top:3px solid #B8820A;margin-top:0px;">
-      <tr><td style="padding:28px 36px 20px;">
-        ${nomeDisplay ? `<p style="font-size:16px;color:#1A1208;margin:0 0 12px;font-family:Arial;">Ciao <strong>${nomeDisplay}</strong>,</p>` : ''}
-        <p style="font-size:14px;color:#4A4030;line-height:1.75;margin:0 0 20px;font-family:Arial;">
-          Il tuo buono regalo per <strong>Boogie Bistrot</strong> è pronto.
-          Presentalo in cassa la sera che vuoi venire a cena — è tutto incluso.
+    <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-top:3px solid #B8820A;">
+      <tr><td style="padding:32px 36px 8px;">
+        ${nomeDisplay ? `<p style="font-size:16px;color:#1A1208;margin:0 0 16px;font-family:Arial;">Ciao ${nomeDisplay},</p>` : ''}
+        <p style="font-size:15px;color:#1A1208;line-height:1.7;margin:0 0 14px;font-family:Arial;">
+          grazie per aver acquistato un buono regalo di Boogie Bistrot.
         </p>
-        <p style="font-size:13px;color:#8B6F47;line-height:1.6;margin:0;font-family:Arial;">
-          Per prenotare il tuo tavolo:
+        <p style="font-size:15px;color:#1A1208;line-height:1.7;margin:0 0 18px;font-family:Arial;">
+          ${allegato}
+        </p>
+        <p style="font-size:14px;color:#4A4030;line-height:1.6;margin:0;font-family:Arial;">
+          Per prenotare un tavolo:
           <a href="tel:3465813309" style="color:#B8820A;text-decoration:none;">346 5813309</a>
-          &nbsp;·&nbsp;
+          oppure
           <a href="https://boogiebistrot.com/prenota" style="color:#B8820A;text-decoration:none;">boogiebistrot.com/prenota</a>
         </p>
       </td></tr>
-      <tr><td style="padding:12px 36px 20px;border-top:1px solid #E5DDD0;">
-        <p style="font-size:11px;color:#B0A898;margin:0;font-family:Arial;">
-          Boogie Bistrot · Via Europa 2, 23886 Colle Brianza (LC) · <a href="https://boogiebistrot.com" style="color:#B0A898;">boogiebistrot.com</a>
+      <tr><td style="padding:18px 36px 24px;">
+        <p style="font-size:12px;color:#8B6F47;line-height:1.6;margin:0;font-family:Arial;">
+          Boogie Bistrot<br>
+          Via Europa 2, 23886 Colle Brianza (LC)
         </p>
       </td></tr>
     </table>
-
   </td></tr>
 </table>
 </body>
@@ -104,7 +66,7 @@ exports.handler = async (event) => {
   if (!verifyToken(event)) return { statusCode: 401, headers, body: 'Non autorizzato' }
 
   const BREVO_API_KEY = process.env.BREVO_API_KEY
-  const EMAIL_FROM = process.env.EMAIL_FROM
+  const EMAIL_FROM = process.env.EMAIL_FROM || process.env.BREVO_SENDER_EMAIL
 
   let data
   try {
@@ -113,16 +75,36 @@ exports.handler = async (event) => {
     return { statusCode: 400, headers, body: 'Invalid JSON' }
   }
 
-  const { emailDestinatario, nomeDestinatario, importo, tipo, incluso, nota, codice } = data
+  const { emailDestinatario, nomeDestinatario, filename, pdfBase64 } = data
 
   if (!emailDestinatario) {
     return { statusCode: 400, headers, body: 'Email destinatario obbligatoria' }
   }
+  if (!BREVO_API_KEY || !EMAIL_FROM) {
+    return { statusCode: 500, headers, body: 'Email non configurata' }
+  }
 
-  const titolo = titoloPerTipo(tipo)
-  const html = buildEmailHtml({ tipo, incluso, nomeDestinatario, nota, codice })
+  let attachment = null
+  if (pdfBase64) {
+    const b64 = String(pdfBase64).replace(/^data:application\/pdf;base64,/i, '').replace(/\s/g, '')
+    if (!b64.startsWith('JVBERi') || b64.length > 4_500_000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) {
+      return { statusCode: 400, headers, body: 'PDF non valido' }
+    }
+    const safeName = String(filename || 'buono-regalo-boogie.pdf').replace(/[^a-zA-Z0-9._-]/g, '') || 'buono-regalo-boogie.pdf'
+    attachment = [{ content: b64, name: safeName.toLowerCase().endsWith('.pdf') ? safeName : `${safeName}.pdf` }]
+  }
+
+  const html = buildEmailHtml({ nomeDestinatario, conAllegato: Boolean(attachment) })
 
   try {
+    const payload = {
+      sender: { name: 'Boogie Bistrot', email: EMAIL_FROM },
+      to: [{ email: emailDestinatario, name: nomeDestinatario || emailDestinatario }],
+      subject: 'Il tuo buono regalo Boogie Bistrot',
+      htmlContent: html,
+    }
+    if (attachment) payload.attachment = attachment
+
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
@@ -130,12 +112,7 @@ exports.handler = async (event) => {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
-      body: JSON.stringify({
-        sender: { name: 'Boogie Bistrot', email: EMAIL_FROM },
-        to: [{ email: emailDestinatario, name: nomeDestinatario || emailDestinatario }],
-        subject: `Il tuo buono regalo Boogie Bistrot — ${titolo}`,
-        htmlContent: html,
-      }),
+      body: JSON.stringify(payload),
     })
 
     if (!res.ok) {
