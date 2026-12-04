@@ -20,6 +20,13 @@ export interface OrarioRecord {
   attivo: boolean
 }
 
+function dataLocale(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 const GIORNI_SHORT: Record<number, string> = {
   1: 'Lun', 2: 'Mar', 3: 'Mer', 4: 'Gio', 5: 'Ven', 6: 'Sab', 0: 'Dom',
 }
@@ -51,11 +58,11 @@ export function getDayStatus(
   orari: OrarioRecord[],
   chiusure: ChiusuraRecord[]
 ): 'aperto' | 'chiuso' | 'chiusura-straordinaria' | 'apertura-straordinaria' {
-  const dateStr = date.toISOString().split('T')[0]
+  const dateStr = dataLocale(date)
   const dayOfWeek = date.getDay()
 
   const matches = chiusure.filter(c => {
-    if (c.tipo === 'Giorno della settimana' && c.giorno === dayOfWeek) return true
+    if ((c.tipo === 'Giorno della settimana' || c.tipo === 'Ricorrente') && c.giorno === dayOfWeek) return true
     if (c.tipo === 'Data specifica' && c.dataInizio) {
       const fine = c.dataFine || c.dataInizio
       return dateStr >= c.dataInizio && dateStr <= fine
@@ -72,10 +79,10 @@ export function getDayStatus(
 }
 
 function checkChiusura(chiusure: ChiusuraRecord[], date: Date): 'chiuso' | 'straordinaria' | null {
-  const dateStr = date.toISOString().split('T')[0]
+  const dateStr = dataLocale(date)
   const dayOfWeek = date.getDay()
   for (const c of chiusure) {
-    if (c.tipo === 'Giorno della settimana' && c.giorno === dayOfWeek) {
+    if ((c.tipo === 'Giorno della settimana' || c.tipo === 'Ricorrente') && c.giorno === dayOfWeek) {
       return c.tipoApertura === 'Chiusura' ? 'chiuso' : 'straordinaria'
     }
     if (c.tipo === 'Data specifica' && c.dataInizio) {
@@ -155,8 +162,8 @@ export function buildOrariLines(orari: OrarioRecord[], chiusure: ChiusuraRecord[
   const monday = getMondayOfWeek(oggi)
   const sunday = new Date(monday)
   sunday.setDate(sunday.getDate() + 6)
-  const mondayStr = monday.toISOString().split('T')[0]
-  const sundayStr = sunday.toISOString().split('T')[0]
+  const mondayStr = dataLocale(monday)
+  const sundayStr = dataLocale(sunday)
 
   const avvisoSettimana = chiusure.some(c =>
     c.tipo === 'Data specifica' &&

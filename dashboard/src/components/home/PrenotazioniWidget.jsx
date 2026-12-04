@@ -3,6 +3,7 @@ import { usePrenotazioniGiornaliere } from '../../hooks/usePrenotazioniGiornalie
 import { useOrari } from '../../hooks/useOrari'
 import { useChiusure } from '../../hooks/useChiusure'
 import { IconRefresh, IconCalendar } from '../../icons/index.jsx'
+import { getStatoGiorno } from '../../lib/statoGiorno'
 import styles from './PrenotazioniWidget.module.css'
 
 const GIORNI_NOME = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab']
@@ -31,35 +32,6 @@ function getLabelGiorno(dataStr) {
   if (isOggi(dataStr)) return 'Oggi'
   if (isBesok(dataStr)) return 'Domani'
   return formatData(dataStr)
-}
-
-// Restituisce { tipo: null | 'ordinaria' | 'straordinaria', tuttoIlGiorno?, fasce? }
-function getStatoGiorno(dateStr, orari, chiusure) {
-  const dayOfWeek = new Date(dateStr + 'T12:00:00').getDay()
-  const matchData = (c) =>
-    (c.tipo === 'Data specifica' && c.dataInizio <= dateStr && dateStr <= c.dataFine) ||
-    (c.tipo === 'Ricorrente' && c.giorno === dayOfWeek)
-
-  // Apertura straordinaria: ha priorità su tutto
-  if (chiusure.some(c => c.tipoApertura === 'Apertura' && matchData(c)))
-    return { tipo: null }
-
-  // Chiusure straordinarie attive per questa data
-  const chiusureAttive = chiusure.filter(c => c.tipoApertura !== 'Apertura' && matchData(c))
-  if (chiusureAttive.length > 0) {
-    // Se almeno una non ha fasce → chiusura giornata intera
-    const fullDay = chiusureAttive.some(c => !c.fasce || c.fasce.length === 0)
-    if (fullDay) return { tipo: 'straordinaria', tuttoIlGiorno: true }
-    // Altrimenti raccoglie tutte le fasce chiuse
-    const fasce = [...new Set(chiusureAttive.flatMap(c => c.fasce))]
-    return { tipo: 'straordinaria', tuttoIlGiorno: false, fasce }
-  }
-
-  // Chiusura ordinaria: nessun orario attivo per questo giorno
-  if (orari.length > 0 && !orari.some(o => o.giorno === dayOfWeek && o.attivo))
-    return { tipo: 'ordinaria' }
-
-  return { tipo: null }
 }
 
 function PrefBadge({ preferenza }) {

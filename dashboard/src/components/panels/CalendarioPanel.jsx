@@ -8,6 +8,7 @@ import { useCalendario } from '../../hooks/useCalendario'
 import { useAppuntamenti } from '../../hooks/useAppuntamenti'
 import { useOrari } from '../../hooks/useOrari'
 import { useChiusure } from '../../hooks/useChiusure'
+import { dataLocale, getStatoGiorno as calcolaStatoGiorno } from '../../lib/statoGiorno'
 import { IconNote, IconClose, IconCalendar, IconRefresh, IconEdit } from '../../icons/index.jsx'
 import ModalPrenotazione from '../ModalPrenotazione.jsx'
 import styles from './CalendarioPanel.module.css'
@@ -142,22 +143,10 @@ export default function CalendarioPanel() {
   const { chiusure } = useChiusure()
   const agendaEvents = useMemo(() => buildAgendaEvents(appuntamenti, orari), [appuntamenti, orari])
 
-  const getStatoGiorno = useCallback((dateStr) => {
-    const dayOfWeek = new Date(dateStr + 'T12:00:00').getDay()
-    const matchData = (c) =>
-      (c.tipo === 'Data specifica' && c.dataInizio <= dateStr && dateStr <= c.dataFine) ||
-      (c.tipo === 'Ricorrente' && c.giorno === dayOfWeek)
-    if (chiusure.some(c => c.tipoApertura === 'Apertura' && matchData(c))) return { tipo: null }
-    const attive = chiusure.filter(c => c.tipoApertura !== 'Apertura' && matchData(c))
-    if (attive.length > 0) {
-      const fullDay = attive.some(c => !c.fasce || c.fasce.length === 0)
-      if (fullDay) return { tipo: 'straordinaria', tuttoIlGiorno: true }
-      const fasce = [...new Set(attive.flatMap(c => c.fasce))]
-      return { tipo: 'straordinaria', tuttoIlGiorno: false, fasce }
-    }
-    if (orari.length > 0 && !orari.some(o => o.giorno === dayOfWeek && o.attivo)) return { tipo: 'ordinaria' }
-    return { tipo: null }
-  }, [chiusure, orari])
+  const getStatoGiorno = useCallback(
+    (dateStr) => calcolaStatoGiorno(dateStr, orari, chiusure),
+    [chiusure, orari]
+  )
   const calRef = useRef(null)
   const [vistaAttiva, setVistaAttiva] = useState(isMobile() ? 'listWeek' : 'dayGridMonth')
   const [eventoSelezionato, setEventoSelezionato] = useState(null)
@@ -231,13 +220,13 @@ export default function CalendarioPanel() {
           listDaySideFormat={false}
           noEventsText="Nessuna prenotazione"
           dayCellClassNames={(arg) => {
-            const stato = getStatoGiorno(arg.date.toISOString().slice(0, 10))
+            const stato = getStatoGiorno(dataLocale(arg.date))
             if (stato.tipo === 'ordinaria') return 'fc-day-chiuso-ord'
             if (stato.tipo === 'straordinaria') return 'fc-day-chiuso-strao'
             return ''
           }}
           dayCellContent={(arg) => {
-            const stato = getStatoGiorno(arg.date.toISOString().slice(0, 10))
+            const stato = getStatoGiorno(dataLocale(arg.date))
             return (
               <div className={styles.dayCellWrap}>
                 <span>{arg.dayNumberText}</span>
@@ -256,7 +245,7 @@ export default function CalendarioPanel() {
             )
           }}
           dayHeaderContent={(arg) => {
-            const stato = getStatoGiorno(arg.date.toISOString().slice(0, 10))
+            const stato = getStatoGiorno(dataLocale(arg.date))
             return (
               <div className={styles.dayHeaderWrap}>
                 <span>{arg.text}</span>

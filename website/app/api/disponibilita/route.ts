@@ -157,7 +157,7 @@ export async function GET(req: NextRequest) {
             if (fine < inizio) fine = inizio
             match = data >= inizio && data <= fine
           }
-          if (tipo === 'Giorno della settimana' && f['Giorno'] != null) {
+          if ((tipo === 'Giorno della settimana' || tipo === 'Ricorrente') && f['Giorno'] != null) {
             match = Number(f['Giorno']) === giornoSettimana
           }
           if (match) {

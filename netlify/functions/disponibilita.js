@@ -89,6 +89,11 @@ exports.handler = async (event) => {
             match = data >= dataInizio && data <= fine;
           }
 
+          if ((tipo === 'Giorno della settimana' || tipo === 'Ricorrente') && giorno != null && giorno !== '') {
+            const n = typeof giorno === 'number' ? giorno : parseInt(String(giorno).trim(), 10);
+            match = Number.isFinite(n) && n === giornoSettimana;
+          }
+
           if (match) {
             // Fascia vuota = chiude tutto
             if (!fascia || (Array.isArray(fascia) && fascia.length === 0)) {
